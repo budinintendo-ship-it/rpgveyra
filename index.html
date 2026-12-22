@@ -217,7 +217,7 @@ Ether: 1</div>
 </div>
 
 <script>
-(()=>{'use strict';const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=0,H=0,dpr=1;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);if(typeof applyUiScale==='function')applyUiScale()}function applyUiScale(){const u=Math.max(.82,Math.min(1.5,Math.sqrt(W*H)/560));document.documentElement.style.setProperty('--ui',u.toFixed(3))}addEventListener('resize',resize);resize();
+(()=>{'use strict';const canvas=document.getElementById('game');let ctx=canvas.getContext('2d');let W=0,H=0,dpr=1;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);if(typeof applyUiScale==='function')applyUiScale()}function applyUiScale(){const u=Math.max(.82,Math.min(1.5,Math.sqrt(W*H)/560));document.documentElement.style.setProperty('--ui',u.toFixed(3))}addEventListener('resize',resize);resize();
 function loadPartyData() {
     const defaultData = {
         gil: 100,
@@ -1289,7 +1289,28 @@ function drawFoliage(x0,y0,x1,y1){
   ctx.restore();
  }
 }
-function render(){ctx.clearRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();if(activeWorld==='interior'&&interior){ctx.scale(Zm,Zm);renderInterior();ctx.restore();return}ctx.scale(Zw,Zw);const x0=Math.floor(cam.x/TS),y0=Math.floor(cam.y/TS),x1=Math.ceil((cam.x+VW)/TS)+1,y1=Math.ceil((cam.y+VH)/TS)+1;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)drawTile(tile(x,y),x*TS-cam.x,y*TS-cam.y,x,y);drawFoliage(x0,y0,x1,y1);if(activeWorld==='village'){for(const h of houses)drawHouse(h)}else{ctx.fillStyle='#e4dfb9';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('HUTAN BERBISIK',VW/2,120);ctx.textAlign='start'}const entities=[...(activeWorld==='village'?objects.map(o=>({y:o.y,draw:()=>drawObject(o)})):[]),{y:player.y,draw:drawPlayer}].sort((a,b)=>a.y-b.y);
+const worldBackgrounds={};
+let worldBackgroundDpr=0;
+function getWorldBackground(world){
+ const cacheDpr=Math.min(dpr,1.5);
+ if(worldBackgroundDpr!==cacheDpr){for(const key of Object.keys(worldBackgrounds))delete worldBackgrounds[key];worldBackgroundDpr=cacheDpr}
+ if(worldBackgrounds[world])return worldBackgrounds[world];
+ const pad=2,x0=-pad,y0=-pad,worldWidth=(MW+pad*2)*TS,worldHeight=(MH+pad*2)*TS;
+ const background=document.createElement('canvas');
+ background.width=Math.ceil(worldWidth*cacheDpr);background.height=Math.ceil(worldHeight*cacheDpr);
+ const previous={ctx,activeWorld,camX:cam.x,camY:cam.y,VW,VH};
+ try{
+  ctx=background.getContext('2d');ctx.setTransform(cacheDpr,0,0,cacheDpr,0,0);
+  activeWorld=world;cam.x=x0*TS;cam.y=y0*TS;VW=worldWidth;VH=worldHeight;
+  for(let y=y0;y< MH+pad;y++)for(let x=x0;x<MW+pad;x++)drawTile(tile(x,y),x*TS-cam.x,y*TS-cam.y,x,y);
+  drawFoliage(x0,y0,MW+pad,MH+pad);
+  if(world==='village')for(const h of houses)drawHouse(h);
+ }finally{
+  ctx=previous.ctx;activeWorld=previous.activeWorld;cam.x=previous.camX;cam.y=previous.camY;VW=previous.VW;VH=previous.VH;
+ }
+ return worldBackgrounds[world]={canvas:background,x:x0,y:y0,width:worldWidth,height:worldHeight};
+}
+function render(){ctx.clearRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();if(activeWorld==='interior'&&interior){ctx.scale(Zm,Zm);renderInterior();ctx.restore();return}ctx.scale(Zw,Zw);const background=getWorldBackground(activeWorld);ctx.drawImage(background.canvas,background.x*TS-cam.x,background.y*TS-cam.y,background.width,background.height);if(activeWorld==='forest'){ctx.fillStyle='#e4dfb9';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('HUTAN BERBISIK',VW/2,120);ctx.textAlign='start'}const entities=[...(activeWorld==='village'?objects.map(o=>({y:o.y,draw:()=>drawObject(o)})):[]),{y:player.y,draw:drawPlayer}].sort((a,b)=>a.y-b.y);
 entities.forEach(e => e.draw());
 // Lingkaran respons sentuhan: menandai tepat lokasi yang baru disentuh dan memudar perlahan.
 if(touchMarker){const age=performance.now(),remain=Math.max(0,(touchMarker.until-age)/1100);if(remain<=0)touchMarker=null;else{const mx=touchMarker.x*TS-cam.x,my=touchMarker.y*TS-cam.y,pulse=Math.sin(age/90)*3;ctx.save();ctx.globalAlpha=remain;ctx.strokeStyle='#fff4a8';ctx.lineWidth=3;ctx.shadowColor='#65eaff';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(mx,my,13+pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(90,235,255,.20)';ctx.beginPath();ctx.arc(mx,my,7+pulse*.3,0,Math.PI*2);ctx.fill();ctx.restore();}}
@@ -1370,7 +1391,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(tr
  result.applied=true;localStorage.setItem('veyra-battle-result',JSON.stringify(result));updateInventoryHUD();saveGame(true);
  }catch(e){console.warn('Hasil battle tidak dapat dibaca',e)}})();
 
-let prev=performance.now();function loop(now){const dt=Math.min(45,now-prev);prev=now;update(dt);render();drawFade(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let prev=performance.now(),lastRender=0;function loop(now){const dt=Math.min(45,now-prev);prev=now;update(dt);if(now-lastRender>=1000/30){const renderDt=lastRender?now-lastRender:dt;render();drawFade(renderDt);lastRender=now}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 const pad = document.getElementById('pad');
 const stick = document.getElementById('stick');

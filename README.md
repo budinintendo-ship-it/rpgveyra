@@ -5,6 +5,7 @@
 - Di browser (lebar ≥ 900 px) seluruh peta otomatis di-zoom agar muat dan memenuhi layar; tepi di luar peta diisi pepohonan. Di HP kamera selalu berpusat pada pemain, tanpa tertahan di tepi peta.
 - Tekan **Z** (atau menu → Kamera) untuk berpindah antara "Pas layar" dan "Ikuti pemain". Pilihan tersimpan.
 - Interior dan tap/klik pada peta ikut menyesuaikan zoom.
+- Performa: latar peta dan pepohonan dirender sekali lalu digunakan ulang; gambar dibatasi hingga 30 FPS sementara logika gerak tetap berjalan 60 FPS.
 
 **v5.4:** musuh baru **Pipit Hitam** (menggantikan Moss Slime di Hutan Berbisik) dengan sprite besar di arena: idle mengepak, menyerang dengan menyambar ke arah Kael, bereaksi saat kena hit, dan jatuh saat kalah. Arena battle memakai latar bersih (`assets/battle_bg_clean.jpg`) agar sprite asli tidak bertumpuk dengan gambar karakter/UI bawaan latar lama. Kelemahan Pipit: Lightning (x1.5), Ice (x1.25); resist Wind.
 
